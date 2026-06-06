@@ -1,0 +1,76 @@
+# =============================================================================
+# .NET / C# - COMPILACIÓN Y PAQUETES
+# =============================================================================
+Base/
+bin/
+obj/
+/artifacts/
+
+# Archivos de usuario e IDEs (VS Code, Visual Studio, Rider)
+.vs/
+.idea/
+*.user
+*.userosscache
+*.sln.docstates
+
+# Archivos de diagnóstico y crash dumps
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.clog
+*.log
+
+# Roslyn analyzers y cachés
+.ionide/
+.net/
+
+# =============================================================================
+# DOCKER & ENTORNO LOCAL
+# =============================================================================
+# Ignorar volúmenes de datos locales de las DBs para que no pesen en el repo
+docker/data/
+.db_data/
+.redis_data/
+
+# IGNORAR SECRETOS Y VARIABLES DE ENTORNO
+docker/.env
+docker/secrets/
+*.env
+*.local
+
+# =============================================================================
+# TERRAFORM / INFRAESTRUCTURA (IaC)
+# =============================================================================
+# Ignorar directorio de inicialización de plugins (.terraform)
+.terraform/
+infra/.terraform/
+
+# Ignorar archivos de estado local de Terraform (Contienen credenciales de la nube en texto plano)
+*.tfstate
+*.tfstate.*
+crash.log
+tfplan
+
+# Ignorar variables secretas de infraestructura
+*.tfvars
+*.tfvars.json
+
+# =============================================================================
+# SISTEMA OPERATIVO Y LOGS
+# =============================================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs generales
+*.log
+logs/

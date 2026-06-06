@@ -1,0 +1,69 @@
+services:
+  shortify-db:
+    image: mysql:8.0
+    container_name: shortify-mysql
+    networks:
+      - backend # Solo vive en la red interna privada
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "${MYSQL_PORT}:3306"
+    volumes:
+      - shortify_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "${MYSQL_USER}", "-p${MYSQL_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  shortify-cache:
+    image: redis:7.0-alpine
+    container_name: shortify-redis
+    networks:
+      - backend # Solo vive en la red interna privada
+    restart: always
+    ports:
+      - "${REDIS_PORT}:6379"
+    volumes:
+      - shortify_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  shortify-api:
+    build:
+      context: ../                   # Define la raíz del repositorio como contexto para poder copiar la carpeta 'src'
+      dockerfile: docker/Dockerfile  # Ruta relativa hacia el Dockerfile que acabamos de crear
+    container_name: shortify-api
+    networks:
+      - frontend # Conectada al exterior
+      - backend  # Solo vive en la red interna privada
+    restart: always
+    ports:
+      - "8080:5000"                 # Mapea el puerto 8080 de máquina local al 5000 interno del contenedor
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development # Permite que Swagger siga activo dentro del contenedor para pruebas
+      - ConnectionStrings__DefaultConnection=Server=shortify-db;Port=3306;Database=${MYSQL_DATABASE};Uid=${MYSQL_USER};Pwd=${MYSQL_PASSWORD};
+      - Redis__ConnectionString=shortify-cache:6379
+      - Settings__BaseUrl=http://localhost:8080/
+    depends_on:
+      shortify-db:
+        condition: service_healthy  # No inicia la API hasta que MySQL responda exitosamente al Healthcheck
+      shortify-cache:
+        condition: service_healthy  # No inicia la API hasta que Redis esté completamente saludable
+
+networks:
+  frontend:
+    driver: bridge
+  backend:
+    driver: bridge
+
+volumes:
+  shortify_mysql_data:
+  shortify_redis_data:

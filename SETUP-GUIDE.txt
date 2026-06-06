@@ -1,0 +1,80 @@
+===============================================================================
+SHORTIFY.CLOUD - GUÍA DE CONFIGURACIÓN DEL ENTORNO DE DESARROLLO LOCAL
+===============================================================================
+
+Este documento describe los pasos necesarios para configurar de forma segura las 
+variables de entorno de Docker y los secretos de .NET 9 en su máquina local.
+Bajo ninguna circunstancia se deben subir credenciales reales al repositorio.
+
+-------------------------------------------------------------------------------
+1. CONFIGURACIÓN DE INFRAESTRUCTURA (DOCKER COMPOSE)
+-------------------------------------------------------------------------------
+
+La infraestructura local utiliza MySQL y Redis. Las credenciales se gestionan
+mediante un archivo '.env' que está excluido del control de versiones (.gitignore).
+
+Pasos para la configuración:
+
+  1. Navegue a la carpeta de Docker:
+     $ cd docker
+
+  2. Copie el archivo de plantilla de ejemplo para crear su archivo local:
+     $ cp .env.example .env
+
+  3. Abra el archivo '.env' recién creado con su editor de texto y defina
+     sus contraseñas seguras de desarrollo. Ejemplo:
+     
+     MYSQL_ROOT_PASSWORD=<reemplazar>
+     MYSQL_DATABASE=shortify_db
+     MYSQL_USER=<reemplazar>
+     MYSQL_PASSWORD=<reemplazar>
+     MYSQL_PORT=3306
+     REDIS_PORT=6379
+
+  4. Levante el entorno de contenedores:
+     $ docker compose up -d
+
+  5. Verifique que los servicios pasen las pruebas de salud (Healthchecks):
+     $ docker ps
+     (Debería ver el estado "healthy" en ambos contenedores tras unos segundos)
+
+-------------------------------------------------------------------------------
+2. CONFIGURACIÓN DE SECRETOS EN EL BACKEND (.NET 9)
+-------------------------------------------------------------------------------
+
+Para evitar almacenar cadenas de conexión (Connection Strings) expuestas en el 
+archivo 'appsettings.json', se utiliza la herramienta .NET Secret Manager 
+(User Secrets). Esta herramienta almacena los datos fuera del árbol del proyecto.
+
+NOTA SOBRE CONTROL DE VERSIONES: El archivo '.csproj' CONTIENE la etiqueta 
+<UserSecretsId> con un GUID único. Este archivo SÍ se incluye en Git (es seguro), 
+ya que solo sirve como mapeo para que .NET sepa dónde buscar los secretos 
+locales en cada máquina de forma independiente.
+
+Pasos para la configuración (si clona el proyecto por primera vez):
+
+  1. Navegue a la carpeta del proyecto de la API:
+     $ cd src/Shortify.API
+
+  2. Como el proyecto ya tiene un <UserSecretsId> definido en el '.csproj',
+     NO es necesario ejecutar 'dotnet user-secrets init'. 
+     Simplemente registre directamente su cadena de conexión local (utilice 
+     las mismas credenciales que definió en su archivo 'docker/.env'):
+     
+     $ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Port=3306;Database=shortify_db;Uid=<usuario>;Pwd=<password>;"
+
+  3. (Opcional) Verifique que el secreto se haya guardado correctamente en su
+     máquina para este proyecto:
+     $ dotnet user-secrets list
+
+-------------------------------------------------------------------------------
+3. COMPORTAMIENTO EN EJECUCIÓN
+-------------------------------------------------------------------------------
+
+Cuando la aplicación .NET inicia en entorno de desarrollo (Development):
+  - El framework lee los valores base de 'appsettings.json'.
+  - Carga y sobrescribe en memoria las configuraciones utilizando el almacén
+    de User Secrets local.
+  - De esta forma, el código obtiene acceso completo a las bases de datos
+    mientras los archivos del repositorio permanecen limpios y seguros.
+===============================================================================
